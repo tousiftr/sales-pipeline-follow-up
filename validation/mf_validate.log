@@ -1,0 +1,25 @@
+### dbt parse
+18:43:51  Running with dbt=1.8.9
+18:43:51  Registered adapter: duckdb=1.8.4
+18:43:52  Performance info: C:\Users\Rad\Downloads\AE TASK\sales_pipeline\target\perf_info.json
+
+### mf validate-configs
+
+(To see warnings and future-errors, run again with flag `--show-all`)
+- Building manifest from dbt project root\ Building manifest from dbt project rootv 🎉 Successfully parsed manifest from dbt project
+- Validating semantics of built manifest\ Validating semantics of built manifestv 🎉 Successfully validated the semantics of built manifest (ERRORS: 0, FUTURE_ERRORS: 0, WARNINGS: 0)
+- Validating semantic models against data warehouse...\ Validating semantic models against data warehouse...v 🎉 Successfully validated semantic models against data warehouse (ERRORS: 0, FUTURE_ERRORS: 0, WARNINGS: 0)
+- Validating dimensions against data warehouse...\ Validating dimensions against data warehouse...v 🎉 Successfully validated dimensions against data warehouse (ERRORS: 0, FUTURE_ERRORS: 0, WARNINGS: 0)
+- Validating entities against data warehouse...\ Validating entities against data warehouse...v 🎉 Successfully validated entities against data warehouse (ERRORS: 0, FUTURE_ERRORS: 0, WARNINGS: 0)
+- Validating measures against data warehouse...\ Validating measures against data warehouse...v 🎉 Successfully validated measures against data warehouse (ERRORS: 0, FUTURE_ERRORS: 0, WARNINGS: 0)
+- Validating metrics against data warehouse...\ Validating metrics against data warehouse...| Validating metrics against data warehouse.../ Validating metrics against data warehouse...- Validating metrics against data warehouse...\ Validating metrics against data warehouse...v 🎉 Successfully validated metrics against data warehouse (ERRORS: 0, FUTURE_ERRORS: 0, WARNINGS: 0)
+
+### mf list metrics
+
+- 🔍 Looking for all available metrics...\ 🔍 Looking for all available metrics...v 🌱 We've found 5 metrics.
+The list below shows metrics in the format of "metric_name: list of available dimensions"
+• eligible_active_pipeline_amount: metric_time, opportunity__created_at, opportunity__follow_up_reason, opportunity__is_eligible, opportunity__is_stale and 7 more
+• stale_pipeline_amount: metric_time, opportunity__created_at, opportunity__follow_up_reason, opportunity__is_eligible, opportunity__is_stale and 7 more
+• stale_opportunity_count: metric_time, opportunity__created_at, opportunity__follow_up_reason, opportunity__is_eligible, opportunity__is_stale and 7 more
+• pipeline_requiring_follow_up_amount: metric_time, opportunity__created_at, opportunity__follow_up_reason, opportunity__is_eligible, opportunity__is_stale and 7 more
+• stale_pipeline_rate: metric_time, opportunity__created_at, opportunity__follow_up_reason, opportunity__is_eligible, opportunity__is_stale and 7 more

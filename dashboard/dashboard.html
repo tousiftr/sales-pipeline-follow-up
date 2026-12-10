@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales Pipeline Follow-up Dashboard</title>
+<style>
+  :root{
+    --ink:#0f1b2d; --muted:#5b6b82; --line:#e3e8f0; --panel:#ffffff; --bg:#f4f6fa;
+    --blue:#2f6df6; --blue-soft:#cfe0ff; --amber:#e8a33d; --red:#d9534f;
+    --green:#2fa36b; --slate:#8495ad;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink); background:var(--bg); font-size:11px; line-height:1.35;
+  }
+  .page{width:1120px; margin:0 auto; padding:14px 22px 16px;}
+  header{display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid var(--ink); padding-bottom:8px; margin-bottom:11px;}
+  header h1{font-size:20px; margin:0; letter-spacing:-.2px}
+  header .sub{color:var(--muted); font-size:11px; margin-top:3px}
+  header .asof{text-align:right; font-size:11px; color:var(--muted)}
+  header .asof b{display:block; font-size:15px; color:var(--ink)}
+
+  .kpis{display:grid; grid-template-columns:repeat(5,1fr); gap:11px; margin-bottom:11px}
+  .kpi{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 13px; position:relative; overflow:hidden}
+  .kpi::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--blue)}
+  .kpi.alt::before{background:var(--amber)}
+  .kpi.warn::before{background:var(--red)}
+  .kpi .label{font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; font-weight:600}
+  .kpi .value{font-size:22px; font-weight:700; margin-top:4px; letter-spacing:-.5px}
+  .kpi .note{font-size:10px; color:var(--slate); margin-top:2px}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:11px}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 15px}
+  .panel h2{font-size:13px; margin:0 0 1px}
+  .panel .cap{font-size:10.5px; color:var(--muted); margin:0 0 8px}
+
+  .bars{display:flex; flex-direction:column; gap:9px}
+  .barrow .top{display:flex; justify-content:space-between; font-size:11px; margin-bottom:4px}
+  .barrow .top .name{font-weight:600}
+  .barrow .top .rate{color:var(--red); font-weight:700}
+  .track{position:relative; height:16px; background:#eef2f8; border-radius:4px}
+  .fill{position:absolute; left:0; top:0; bottom:0; border-radius:4px}
+  .fill.elig{background:var(--blue-soft)}
+  .fill.stale{background:var(--red)}
+  .legend{display:flex; gap:16px; font-size:10px; color:var(--muted); margin-top:11px}
+  .legend span{display:inline-flex; align-items:center; gap:5px}
+  .dot{width:9px;height:9px;border-radius:2px;display:inline-block}
+
+  .stagerow{display:grid; grid-template-columns:86px 1fr 58px; align-items:center; gap:8px; font-size:11px; margin-bottom:9px}
+  .stagerow .sname{font-weight:600}
+  .stagerow .samt{text-align:right; color:var(--muted)}
+  .stage-track{height:15px; background:#eef2f8; border-radius:4px; position:relative}
+  .stage-fill{position:absolute; left:0;top:0;bottom:0; background:var(--blue); border-radius:4px}
+  .stage-days{position:absolute; left:7px; top:0; line-height:15px; font-size:9.5px; color:#fff; font-weight:700}
+
+  table{width:100%; border-collapse:collapse; font-size:10.5px}
+  th,td{text-align:left; padding:3px 8px; border-bottom:1px solid var(--line)}
+  th{background:#f0f4fa; font-size:9.5px; text-transform:uppercase; letter-spacing:.3px; color:var(--muted)}
+  td.num,th.num{text-align:right}
+  tr:last-child td{border-bottom:none}
+  .tag{display:inline-block; font-size:9px; padding:1px 6px; border-radius:20px; background:#fdeceb; color:var(--red); font-weight:600}
+  .amt{font-variant-numeric:tabular-nums; font-weight:600}
+
+  .obs{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:9px}
+  .obs .card{border-radius:10px; padding:10px 14px; border:1px solid var(--line)}
+  .obs .risk{background:#fff6f5; border-color:#f3cfcc}
+  .obs .action{background:#f1f8f4; border-color:#cfe8da}
+  .obs h3{margin:0 0 5px; font-size:11.5px; text-transform:uppercase; letter-spacing:.4px}
+  .obs .risk h3{color:var(--red)} .obs .action h3{color:var(--green)}
+  .obs p{margin:0; font-size:10.5px; color:#2a3a50; line-height:1.4}
+  footer{margin-top:7px; font-size:9px; color:var(--slate); text-align:center}
+  @media print{ body{background:#fff} .page{width:auto; margin:0; padding:0} @page{size:A4 landscape; margin:7mm} }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>Sales Pipeline Follow-up Dashboard</h1>
+      <div class="sub">Sales Operations &middot; eligible active pipeline health and follow-up priorities</div>
+    </div>
+    <div class="asof">
+      Reporting date<b>2026-08-20</b>
+      20 opportunities &middot; 10 eligible
+    </div>
+  </header>
+
+  <!-- KPI summary -->
+  <section class="kpis">
+    <div class="kpi"><div class="label">Eligible active pipeline</div><div class="value">$1.07M</div><div class="note">10 eligible opportunities</div></div>
+    <div class="kpi alt"><div class="label">Stale pipeline amount</div><div class="value">$739K</div><div class="note">6 stale opportunities</div></div>
+    <div class="kpi warn"><div class="label">Stale pipeline rate</div><div class="value">69.1%</div><div class="note">amount-weighted</div></div>
+    <div class="kpi alt"><div class="label">Stale opportunity count</div><div class="value">6</div><div class="note">of 10 eligible</div></div>
+    <div class="kpi warn"><div class="label">Requires follow-up</div><div class="value">$849K</div><div class="note">7 opportunities</div></div>
+  </section>
+
+  <div class="grid2">
+    <!-- Team-lead comparison -->
+    <div class="panel">
+      <h2>Team-lead comparison</h2>
+      <p class="cap">Eligible vs. stale pipeline amount, with amount-weighted stale rate</p>
+      <div class="bars" id="teamBars"></div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--blue-soft)"></i> Eligible amount</span>
+        <span><i class="dot" style="background:var(--red)"></i> Stale amount</span>
+        <span><i class="dot" style="background:transparent;border:1px solid var(--red)"></i> % = stale rate</span>
+      </div>
+    </div>
+
+    <!-- Stage bottleneck -->
+    <div class="panel">
+      <h2>Pipeline bottleneck by stage</h2>
+      <p class="cap">Eligible amount by current stage; label = avg. days in stage</p>
+      <div id="stageBars"></div>
+    </div>
+  </div>
+
+  <!-- Follow-up queue -->
+  <div class="panel">
+    <h2>Follow-up queue</h2>
+    <p class="cap">Eligible opportunities requiring follow-up, sorted by amount</p>
+    <table id="queue">
+      <thead><tr>
+        <th>Opportunity</th><th>Owner</th><th>Team lead</th><th>Stage</th>
+        <th class="num">Amount</th><th class="num">Days in stage</th>
+        <th class="num">Open</th><th class="num">Overdue</th><th>Reason</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- Observations -->
+  <div class="obs">
+    <div class="card risk">
+      <h3>Risk &mdash; concentration of stale value</h3>
+      <p>69% of eligible pipeline value is stale, and two deals drive most of it: <b>OPP-006 Wide World Importers</b> ($300K, 51 days in Proposal) and <b>OPP-003 Fabrikam platform</b> ($210K, 50 days in Negotiation, 62 days idle) &mdash; $510K combined, ~69% of stale value. Jordan Smith's team has the highest stale rate (77.9%).</p>
+    </div>
+    <div class="card action">
+      <h3>Action &mdash; weekly review + data cleanup</h3>
+      <p>Run a weekly follow-up-queue review, largest deals first, and require every active opportunity to carry an open next-step task with a due date. In parallel, fix the data gaps shown here: reassign inactive-owner deals (OPP-007, OPP-012), map OPP-013's unknown owner (E404), and fill OPP-010's amount.</p>
+    </div>
+  </div>
+
+  <footer>Metrics match the dbt semantic layer definitions on <b>fct_sales_pipeline_health</b> (reporting date 2026-08-20). Stale rate = stale amount &divide; eligible amount (amount-weighted).</footer>
+</div>
+
+<script>
+// ---- data (from fct_sales_pipeline_health, reporting date 2026-08-20) ----
+const teams = [
+  {name:"Jordan Smith", elig:443000, stale:345000, rate:0.779},
+  {name:"Morgan Lee",   elig:458000, stale:335000, rate:0.731},
+  {name:"Casey Nguyen", elig:169000, stale:59000,  rate:0.349}
+];
+const stages = [
+  {name:"Proposal",    amt:535000, days:32},
+  {name:"Negotiation", amt:269000, days:33},
+  {name:"Qualified",   amt:228000, days:10},
+  {name:"New",         amt:38000,  days:11}
+];
+// follow-up queue: requires_follow_up = true, sorted by amount desc
+const queue = [
+  {id:"OPP-006", name:"Wide World Importers", owner:"Oliver Brown", lead:"Jordan Smith", stage:"Proposal",    amt:300000, days:51, open:2, over:1, reason:"Stale stage; Overdue tasks"},
+  {id:"OPP-003", name:"Fabrikam platform",    owner:"Mia Garcia",   lead:"Morgan Lee",   stage:"Negotiation", amt:210000, days:50, open:1, over:1, reason:"Stale stage; Overdue tasks; No recent activity"},
+  {id:"OPP-001", name:"Northwind renewal",    owner:"Ava Patel",    lead:"Morgan Lee",   stage:"Proposal",    amt:125000, days:31, open:1, over:1, reason:"Stale stage; Overdue tasks"},
+  {id:"OPP-011", name:"City Power & Light",   owner:"Amelia Thomas",lead:"Casey Nguyen", stage:"Proposal",    amt:110000, days:14, open:1, over:0, reason:"No recent activity"},
+  {id:"OPP-020", name:"School of Fine Art",   owner:"Amelia Thomas",lead:"Casey Nguyen", stage:"Negotiation", amt:59000,  days:16, open:1, over:1, reason:"Stale stage; Overdue tasks; No recent activity"},
+  {id:"OPP-004", name:"Adventure Works pilot",owner:"Liam Chen",    lead:"Jordan Smith", stage:"Qualified",   amt:45000,  days:15, open:1, over:0, reason:"Stale stage"},
+  {id:"OPP-010", name:"Consolidated Messenger",owner:"Lucas Anderson",lead:"Casey Nguyen",stage:"Qualified",  amt:null,   days:17, open:0, over:0, reason:"Stale stage; No recent activity"}
+];
+
+const fmtK = v => v==null ? "—" : (v>=1e6 ? "$"+(v/1e6).toFixed(2)+"M" : "$"+Math.round(v/1000)+"K");
+const fmtFull = v => v==null ? "— (no amount)" : "$"+v.toLocaleString("en-US");
+
+// team bars
+const maxElig = Math.max(...teams.map(t=>t.elig));
+document.getElementById("teamBars").innerHTML = teams.map(t=>`
+  <div class="barrow">
+    <div class="top"><span class="name">${t.name}</span>
+      <span><span class="rate">${(t.rate*100).toFixed(1)}%</span>
+      &nbsp;&middot;&nbsp; ${fmtK(t.stale)} / ${fmtK(t.elig)}</span></div>
+    <div class="track">
+      <div class="fill elig" style="width:${(t.elig/maxElig*100).toFixed(1)}%"></div>
+      <div class="fill stale" style="width:${(t.stale/maxElig*100).toFixed(1)}%"></div>
+    </div>
+  </div>`).join("");
+
+// stage bars
+const maxAmt = Math.max(...stages.map(s=>s.amt));
+document.getElementById("stageBars").innerHTML = stages.map(s=>`
+  <div class="stagerow">
+    <span class="sname">${s.name}</span>
+    <div class="stage-track"><div class="stage-fill" style="width:${(s.amt/maxAmt*100).toFixed(1)}%"></div>
+      <span class="stage-days">${s.days}d</span></div>
+    <span class="samt">${fmtK(s.amt)}</span>
+  </div>`).join("");
+
+// queue table
+document.querySelector("#queue tbody").innerHTML = queue.map(q=>`
+  <tr>
+    <td><b>${q.id}</b> ${q.name}</td><td>${q.owner}</td><td>${q.lead}</td><td>${q.stage}</td>
+    <td class="num amt">${fmtFull(q.amt)}</td><td class="num">${q.days}</td>
+    <td class="num">${q.open}</td><td class="num">${q.over}</td>
+    <td><span class="tag">${q.reason}</span></td>
+  </tr>`).join("");
+</script>
+</body>
+</html>

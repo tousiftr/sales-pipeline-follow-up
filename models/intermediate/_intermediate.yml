@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: int_opportunity_latest_stage
+    description: >
+      One row per opportunity that has stage history. The latest stage change
+      wins; ties on changed_at are broken by the higher stage_event_id.
+    columns:
+      - name: opportunity_id
+        description: Primary key. Proves the dedupe produces one row per opportunity.
+        data_tests: [unique, not_null]
+      - name: latest_stage
+        description: Stage name of the most recent stage change.
+      - name: latest_stage_changed_at
+        description: Timestamp of the most recent stage change.
+
+  - name: int_opportunity_task_summary
+    description: >
+      One row per opportunity that has tasks. Orphan tasks (null opportunity_id)
+      are excluded. Aggregates task counts and latest activity timestamps.
+    columns:
+      - name: opportunity_id
+        description: Primary key. One row per opportunity with tasks.
+        data_tests: [unique, not_null]
+      - name: open_task_count
+        description: Count of tasks whose status is not 'Completed'.
+      - name: overdue_task_count
+        description: Count of open tasks with a due date before the reporting date.
+        data_tests:
+          - dbt_utils.expression_is_true:
+              expression: "<= open_task_count"   # overdue tasks are a subset of open tasks
+      - name: latest_task_activity_at
+        description: Latest completion timestamp, or latest creation if none completed.

@@ -1,0 +1,17 @@
+version: 2
+
+exposures:
+  - name: sales_pipeline_follow_up_dashboard
+    label: Sales Pipeline Follow-up Dashboard
+    type: dashboard
+    maturity: medium
+    url: https://example.com/dashboards/sales-pipeline-follow-up
+    description: >
+      One-page dashboard for Sales Ops and team leads: KPI summary, team-lead
+      comparison, stage bottleneck view and the follow-up queue. Metrics use the
+      same definitions as the semantic layer built on fct_sales_pipeline_health.
+    depends_on:
+      - ref('fct_sales_pipeline_health')
+    owner:
+      name: Sales Operations
+      email: sales-ops@example.com

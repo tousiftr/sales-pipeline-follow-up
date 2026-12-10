@@ -1,0 +1,61 @@
+name: sales_pipeline
+version: "1.0.0"
+profile: sales_pipeline
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+vars:
+  # Assumption: the source data has no reporting date. The latest activity in the
+  # seeds is 2026-08-20, so that is used as the "as of" date. Override at run time:
+  #   dbt build --vars '{reporting_date: "2026-08-25"}'
+  reporting_date: "2026-08-20"
+  stale_threshold_days: 14
+  recent_activity_days: 14
+
+seeds:
+  sales_pipeline:
+    +schema: raw
+    src_crm_opportunities:
+      +column_types:
+        opportunity_id: varchar
+        opportunity_name: varchar
+        owner_id: varchar
+        amount: decimal(18,2)
+        created_at: timestamp
+        is_test_record: boolean
+    src_crm_tasks:
+      +column_types:
+        task_id: varchar
+        opportunity_id: varchar
+        task_status: varchar
+        created_at: timestamp
+        due_date: date
+        completed_at: timestamp
+    src_opportunity_stage_history:
+      +column_types:
+        stage_event_id: integer
+        opportunity_id: varchar
+        stage_name: varchar
+        changed_at: timestamp
+    src_sales_people:
+      +column_types:
+        employee_id: varchar
+        employee_name: varchar
+        role: varchar
+        team_lead: varchar
+        is_active: boolean
+
+models:
+  sales_pipeline:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

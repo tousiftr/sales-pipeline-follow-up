@@ -1,0 +1,63 @@
+version: 2
+
+models:
+  - name: stg_crm_opportunities
+    description: Cleaned, typed 1:1 view of src_crm_opportunities (one row per opportunity).
+    columns:
+      - name: opportunity_id
+        description: Primary key of the opportunity.
+        data_tests: [unique, not_null]
+      - name: owner_id
+        description: Owner employee id. FK to stg_sales_people.employee_id.
+        data_tests:
+          - relationships:
+              to: ref('stg_sales_people')
+              field: employee_id
+              config:
+                severity: warn   # surfaces OPP-013 (owner E404 not in sales people)
+      - name: amount
+        description: Deal amount. Null allowed (see OPP-010).
+      - name: is_test_record
+        description: True for test/dummy opportunities (excluded from eligibility).
+
+  - name: stg_crm_tasks
+    description: Cleaned, typed 1:1 view of src_crm_tasks. opportunity_id is null for orphan tasks.
+    columns:
+      - name: task_id
+        description: Primary key of the task.
+        data_tests: [unique, not_null]
+      - name: opportunity_id
+        description: FK to stg_crm_opportunities. Null for orphan tasks (T025, T026).
+        data_tests:
+          - relationships:
+              to: ref('stg_crm_opportunities')
+              field: opportunity_id
+              config:
+                severity: warn   # orphan tasks intentionally fail this warn-level test
+      - name: task_status
+        description: CRM task status. A task is open when status is not 'Completed'.
+        data_tests:
+          - accepted_values:
+              values: ['Completed', 'In Progress', 'Not Started']
+              config:
+                severity: warn   # catches any new CRM statuses
+
+  - name: stg_opportunity_stage_history
+    description: Cleaned, typed 1:1 view of the stage-change log.
+    columns:
+      - name: stage_event_id
+        description: Primary key of the stage-change event.
+        data_tests: [unique, not_null]
+      - name: opportunity_id
+        description: FK to stg_crm_opportunities.
+
+  - name: stg_sales_people
+    description: Cleaned, typed 1:1 view of src_sales_people (one row per employee).
+    columns:
+      - name: employee_id
+        description: Primary key of the employee.
+        data_tests: [unique, not_null]
+      - name: role
+        description: Job role. Sales Representative / Sales Manager are pipeline-eligible.
+      - name: is_active
+        description: True when the employee is active.

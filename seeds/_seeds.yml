@@ -1,0 +1,52 @@
+version: 2
+
+seeds:
+  - name: src_crm_opportunities
+    description: Raw CRM opportunities. One row per opportunity.
+    columns:
+      - name: opportunity_id
+        description: Primary key of the opportunity.
+        data_tests: [unique, not_null]
+      - name: owner_id
+        description: Employee id of the opportunity owner (FK to src_sales_people).
+      - name: amount
+        description: Deal amount in reporting currency. May be null.
+      - name: is_test_record
+        description: True when the row is a test/dummy opportunity.
+
+  - name: src_crm_tasks
+    description: Raw CRM tasks. One row per task; may reference an opportunity.
+    columns:
+      - name: task_id
+        description: Primary key of the task.
+        data_tests: [unique, not_null]
+      - name: opportunity_id
+        description: FK to src_crm_opportunities. Null for orphan tasks.
+      - name: task_status
+        description: CRM task status (Completed / In Progress / Not Started).
+
+  - name: src_opportunity_stage_history
+    description: Append-only log of opportunity stage changes.
+    columns:
+      - name: stage_event_id
+        description: Primary key of the stage-change event.
+        data_tests: [unique, not_null]
+      - name: opportunity_id
+        description: FK to src_crm_opportunities.
+      - name: stage_name
+        description: Stage the opportunity moved into.
+      - name: changed_at
+        description: Timestamp the stage change occurred.
+
+  - name: src_sales_people
+    description: Sales people master data. One row per employee.
+    columns:
+      - name: employee_id
+        description: Primary key of the employee.
+        data_tests: [unique, not_null]
+      - name: role
+        description: Job role (drives pipeline eligibility).
+      - name: team_lead
+        description: Name of the employee's team lead.
+      - name: is_active
+        description: True when the employee is currently active.

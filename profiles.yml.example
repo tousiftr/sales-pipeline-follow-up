@@ -1,0 +1,19 @@
+# Copy this file to ~/.dbt/profiles.yml (Windows: C:\Users\<you>\.dbt\profiles.yml)
+# so reviewers can run the project locally.
+sales_pipeline:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: sales_pipeline.duckdb
+      threads: 4
+    # Optional second target to show warehouse portability:
+    # redshift:
+    #   type: redshift
+    #   host: <workgroup-endpoint>
+    #   user: <user>
+    #   password: "{{ env_var('REDSHIFT_PASSWORD') }}"
+    #   port: 5439
+    #   dbname: dev
+    #   schema: analytics
+    #   threads: 4

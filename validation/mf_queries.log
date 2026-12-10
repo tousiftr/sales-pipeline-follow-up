@@ -1,0 +1,56 @@
+### mf query: five KPI metrics (reporting date 2026-08-20)
+
+- Initiating query…\ Initiating query…| Initiating query…/ Initiating query…- Initiating query…v Success 🦄 - query completed after 0.47 seconds
+  eligible_active_pipeline_amount    stale_pipeline_amount    stale_opportunity_count    stale_pipeline_rate    pipeline_requiring_follow_up_amount
+---------------------------------  -----------------------  -------------------------  ---------------------  -------------------------------------
+                         1.07e+06                   739000                          6                   0.69                                 849000
+
+
+### mf query: by team lead
+
+- Initiating query…\ Initiating query…| Initiating query…/ Initiating query…- Initiating query…\ Initiating query…v Success 🦄 - query completed after 0.56 seconds
+opportunity__team_lead      eligible_active_pipeline_amount    stale_pipeline_amount    stale_pipeline_rate    pipeline_requiring_follow_up_amount
+------------------------  ---------------------------------  -----------------------  ---------------------  -------------------------------------
+Casey Nguyen                                         169000                    59000                   0.35                                 169000
+Morgan Lee                                           458000                   335000                   0.73                                 335000
+Jordan Smith                                         443000                   345000                   0.78                                 345000
+
+
+### mf query: eligible pipeline amount by stage (bottleneck)
+
+- Initiating query…\ Initiating query…| Initiating query…v Success 🦄 - query completed after 0.18 seconds
+opportunity__latest_stage      eligible_active_pipeline_amount
+---------------------------  ---------------------------------
+Qualified                                               228000
+New                                                      38000
+Proposal                                                535000
+Negotiation                                             269000
+
+### mf query: stale_pipeline_rate --explain (generated SQL)
+
+- Initiating query…\ Initiating query…| Initiating query…v Success 🦄 - query completed after 0.26 seconds
+🔎 SQL (remove --explain to see data or add --show-dataflow-plan to see the generated dataflow plan):
+SELECT
+  CAST(MAX(subq_6.stale_pipeline_amount) AS DOUBLE) / CAST(NULLIF(MAX(subq_13.eligible_active_pipeline_amount), 0) AS DOUBLE) AS stale_pipeline_rate
+FROM (
+  SELECT
+    SUM(pipeline_amount) AS stale_pipeline_amount
+  FROM (
+    SELECT
+      is_stale AS opportunity__is_stale
+      , amount AS pipeline_amount
+    FROM "sales_pipeline"."main"."fct_sales_pipeline_health" sales_pipeline_health_src_10000
+  ) subq_2
+  WHERE opportunity__is_stale = true
+) subq_6
+CROSS JOIN (
+  SELECT
+    SUM(pipeline_amount) AS eligible_active_pipeline_amount
+  FROM (
+    SELECT
+      is_eligible AS opportunity__is_eligible
+      , amount AS pipeline_amount
+    FROM "sales_pipeline"."main"."fct_sales_pipeline_health" sales_pipeline_health_src_10000
+  ) subq_9
+  WHERE opportunity__is_eligible = true
+) subq_13

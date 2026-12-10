@@ -1,0 +1,185 @@
+version: 2
+
+models:
+  - name: fct_sales_pipeline_health
+    description: >
+      One row per CRM opportunity (grain: opportunity_id) with owner, latest stage,
+      derived pipeline category, eligibility, staleness and task follow-up signals,
+      evaluated as of var('reporting_date'). All upstream relationships are left joins
+      from the opportunity list, so the grain is preserved.
+    data_tests:
+      # Proves no fan-out: the mart has exactly as many rows as the opportunity source.
+      - dbt_utils.equal_rowcount:
+          compare_model: ref('stg_crm_opportunities')
+      # Business-rule invariants.
+      - dbt_utils.expression_is_true:
+          expression: "overdue_task_count <= open_task_count"
+      - dbt_utils.expression_is_true:
+          expression: "not is_stale or is_eligible"            # stale implies eligible
+      - dbt_utils.expression_is_true:
+          expression: "not requires_follow_up or is_eligible"  # follow-up implies eligible
+    columns:
+      - name: opportunity_id
+        description: CRM opportunity identifier. Grain of the model.
+        data_tests: [unique, not_null]
+      - name: opportunity_name
+        description: Opportunity display name.
+      - name: owner_id
+        description: Owner employee id as recorded on the opportunity.
+      - name: owner_name
+        description: Owner's name from sales people master data. Null if owner not found.
+      - name: owner_role
+        description: Owner's role. Only Sales Representative / Sales Manager are eligible.
+      - name: owner_is_active
+        description: Whether the owner is active. Inactive owners are not eligible.
+      - name: owner_found
+        description: True when owner_id matched a sales person (false for OPP-013 / E404).
+      - name: team_lead
+        description: Owner's team lead (reporting dimension).
+      - name: latest_stage
+        description: Most recent stage from stage history. Null if no stage record.
+      - name: pipeline_category
+        description: "Derived category: active, on_hold, won, lost, or unknown."
+        data_tests:
+          - accepted_values:
+              values: [active, on_hold, won, lost, unknown]
+      - name: amount
+        description: Deal amount. Null for OPP-010; excluded from amount sums.
+      - name: created_at
+        description: Opportunity creation timestamp (default time dimension).
+      - name: created_date
+        description: Opportunity creation date.
+      - name: is_test_record
+        description: True for test records (not eligible).
+      - name: latest_stage_changed_at
+        description: Timestamp of the most recent stage change.
+      - name: days_in_current_stage
+        description: Calendar days between the latest stage change and the reporting date.
+      - name: is_eligible
+        description: >
+          Eligible for the active pipeline: non-test, active owner, Sales Rep or
+          Sales Manager, and active pipeline category.
+      - name: is_stale
+        description: Eligible and more than stale_threshold_days (14) in the current stage.
+      - name: open_task_count
+        description: Count of open tasks (status not Completed) for the opportunity.
+      - name: overdue_task_count
+        description: Count of open tasks with a due date before the reporting date.
+      - name: has_overdue_tasks
+        description: True when overdue_task_count > 0.
+      - name: latest_task_activity_at
+        description: Latest task completion, or latest creation if none completed.
+      - name: days_since_last_task_activity
+        description: Calendar days between latest task activity and the reporting date.
+      - name: has_recent_follow_up
+        description: True when last task activity is within recent_activity_days (14, inclusive).
+      - name: requires_follow_up
+        description: >
+          Eligible and (stale OR has overdue tasks OR no recent follow-up activity).
+      - name: follow_up_reason
+        description: Semicolon-joined reasons follow-up is required; null when not eligible.
+      - name: is_missing_amount
+        description: True when amount is null (data-quality flag).
+      - name: reporting_date
+        description: The as-of date the flags were evaluated against.
+
+# ---------------------------------------------------------------------------
+# Semantic layer (dbt 1.8 / dbt-semantic-interfaces spec).
+# ---------------------------------------------------------------------------
+semantic_models:
+  - name: sales_pipeline_health
+    description: "Semantic model over fct_sales_pipeline_health. Grain: opportunity."
+    model: ref('fct_sales_pipeline_health')
+    defaults:
+      agg_time_dimension: created_at
+    entities:
+      - name: opportunity
+        type: primary
+        expr: opportunity_id
+    dimensions:
+      - name: created_at
+        description: Opportunity creation date (default time dimension).
+        type: time
+        type_params:
+          time_granularity: day
+      - name: latest_stage_changed_at
+        description: Date of the most recent stage change.
+        type: time
+        type_params:
+          time_granularity: day
+      - name: team_lead
+        type: categorical
+      - name: owner_name
+        type: categorical
+      - name: owner_role
+        type: categorical
+      - name: latest_stage
+        type: categorical
+      - name: pipeline_category
+        type: categorical
+      - name: is_eligible
+        type: categorical
+      - name: is_stale
+        type: categorical
+      - name: requires_follow_up
+        type: categorical
+      - name: follow_up_reason
+        type: categorical
+    measures:
+      - name: pipeline_amount
+        description: Sum of opportunity amount.
+        agg: sum
+        expr: amount
+      - name: opportunity_count
+        description: Distinct count of opportunities.
+        agg: count_distinct
+        expr: opportunity_id
+
+metrics:
+  - name: eligible_active_pipeline_amount
+    label: Eligible active pipeline amount
+    description: >
+      Sum of amount for opportunities eligible for the active pipeline
+      (non-test, active owner, Sales Rep or Sales Manager, active category).
+    type: simple
+    type_params:
+      measure: pipeline_amount
+    filter: "{{ Dimension('opportunity__is_eligible') }} = true"
+
+  - name: stale_pipeline_amount
+    label: Stale pipeline amount
+    description: >
+      Sum of amount for eligible opportunities whose latest stage change was
+      more than 14 days before the reporting date.
+    type: simple
+    type_params:
+      measure: pipeline_amount
+    filter: "{{ Dimension('opportunity__is_stale') }} = true"
+
+  - name: stale_opportunity_count
+    label: Stale opportunity count
+    description: Count of eligible opportunities that are stale.
+    type: simple
+    type_params:
+      measure: opportunity_count
+    filter: "{{ Dimension('opportunity__is_stale') }} = true"
+
+  - name: pipeline_requiring_follow_up_amount
+    label: Pipeline requiring follow-up amount
+    description: >
+      Task-related metric. Sum of amount for eligible opportunities that are stale,
+      have at least one overdue task, or have no recent follow-up activity.
+    type: simple
+    type_params:
+      measure: pipeline_amount
+    filter: "{{ Dimension('opportunity__requires_follow_up') }} = true"
+
+  - name: stale_pipeline_rate
+    label: Stale pipeline rate
+    description: >
+      Share of eligible active pipeline amount that is stale (amount-weighted):
+      stale_pipeline_amount / eligible_active_pipeline_amount.
+    type: ratio
+    type_params:
+      numerator: stale_pipeline_amount
+      denominator: eligible_active_pipeline_amount
