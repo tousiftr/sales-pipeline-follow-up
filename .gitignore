@@ -6,3 +6,5 @@ logs/
 *.duckdb.wal
 __pycache__/
 .user.yml
+*.zip
+tools/duckdb.exe

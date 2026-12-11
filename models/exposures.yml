@@ -5,11 +5,11 @@ exposures:
     label: Sales Pipeline Follow-up Dashboard
     type: dashboard
     maturity: medium
-    url: https://example.com/dashboards/sales-pipeline-follow-up
+    url: https://public.tableau.com/app/profile/tousif.alam5602/viz/Sales_Pipeline_Follow_Up_extract/SalesPipelineFollow-Up
     description: >
-      One-page dashboard for Sales Ops and team leads: KPI summary, team-lead
-      comparison, stage bottleneck view and the follow-up queue. Metrics use the
-      same definitions as the semantic layer built on fct_sales_pipeline_health.
+      One-page Tableau Public dashboard for Sales Ops and team leads: KPI summary,
+      team-lead comparison, stage bottleneck view and the follow-up queue. Metrics use
+      the same definitions as the semantic layer built on fct_sales_pipeline_health.
     depends_on:
       - ref('fct_sales_pipeline_health')
     owner:
